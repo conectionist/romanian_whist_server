@@ -5,6 +5,9 @@ The game server for Romanian Whist's online tables, built on the
 [Drogon](https://github.com/drogonframework/drogon). Its clients are the browser page, in
 [`romanian_whist_web`](https://github.com/conectionist/romanian_whist_web), and the Android app.
 
+It runs the tables of [online.ewhist.ro](https://online.ewhist.ro). The game's website is
+[ewhist.ro](https://ewhist.ro).
+
 **Status:** version 1.1.0. Solo and online games are played end to end: the server runs them at
 `/ws`, and a plain debug page in `server/www/` plays them in a browser, reloads included. People who
 go away are replaced by a computer player, and take their seat back when they return. Tables nobody
