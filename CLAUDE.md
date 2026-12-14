@@ -1,5 +1,13 @@
 # CLAUDE.md
 
+## Call it the web app
+
+The browser client in `romanian_whist_web` is the web app, or web application. Call it that in
+everything you write: replies, comments, commits, PRs, issues and docs. Never "the page" or "the
+browser page", although older text here does. Names that already use it, such as `PageHeaders.h`,
+keep their spelling when you cite them. "Page" still means a browser's document, as in "reload the
+page", and the debug page in `server/www/`.
+
 ## Never freeze the owner's computer
 
 The owner uses this machine while you work. A command that takes every core makes it unusable,
