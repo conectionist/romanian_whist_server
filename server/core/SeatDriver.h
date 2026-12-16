@@ -6,7 +6,6 @@
 #include "core/Protocol.h"
 
 #include <romanian_whist/BetContext.h>
-#include <romanian_whist/CardValidator.h>
 #include <romanian_whist/PlayContext.h>
 
 #include <atomic>
@@ -129,7 +128,6 @@ private:
     const std::optional<std::chrono::milliseconds> turnTimer_;
     Outbox& outbox_;
     const std::shared_ptr<std::atomic<std::uint64_t>> promptIds_;
-    const romanian_whist::CardValidator validator_{};
     const Changed onChange_;
     const std::shared_ptr<std::atomic<std::uint64_t>> standInMoves_;
     const int timeoutsBeforeReplacement_;

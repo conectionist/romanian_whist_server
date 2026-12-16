@@ -64,8 +64,8 @@ what the server sends.
   of Hearts led by seat 1. Their table has no forehead and hidden rounds, so a game has the 24
   rounds the pictures say.
 
-The engine the server builds on plays the same game as the desktop's. The pins differ only in the
-snapshot and the Cyborg strategy. The deal and the table code use only a generator's raw output, so
+The engine the server builds on plays these games as the desktop's does. The two pins differ, but in
+nothing these games use. The deal and the table code use only a generator's raw output, so
 they do not depend on the standard library. The faces do: the desktop draws them with
 `std::uniform_int_distribution`, so a standard library other than libstdc++ could deal other faces,
 and `[look]` would say so.
