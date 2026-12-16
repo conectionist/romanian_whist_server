@@ -22,6 +22,7 @@
 using namespace whist;
 using namespace whist::look;
 using romanian_whist::Card;
+using romanian_whist::CardValidator;
 using romanian_whist::Rank;
 using romanian_whist::Suit;
 
@@ -189,7 +190,6 @@ TEST_CASE("Every look state is coherent: one hand, the person's own, and the leg
     const Built built = buildLookFiles(patience);
     requireNoProblems(built);
 
-    const romanian_whist::CardValidator validator;
     for(const LookFile& file : built.files)
     {
         const Json::Value& state = file.content["state"];
@@ -224,7 +224,7 @@ TEST_CASE("Every look state is coherent: one hand, the person's own, and the leg
 
         if(prompt["kind"] == "play")
         {
-            const std::vector<Card> allowed = validator.getLegalCards(hand, trump, suitOf(snapshot["table"]["leadSuit"]));
+            const std::vector<Card> allowed = CardValidator::getLegalCards(hand, trump, suitOf(snapshot["table"]["leadSuit"]));
             std::vector<std::size_t> legal;
             for(std::size_t i = 0 ; i < hand.size() ; i++)
             {

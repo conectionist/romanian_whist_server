@@ -36,7 +36,7 @@ struct FirstRound : IGameObserver
 
 TEST_CASE("The engine submodule is the one with viewer-filtered snapshots", "[engine]")
 {
-    CHECK(whist::engineVersion().starts_with("5."));
+    CHECK(whist::engineVersion().starts_with("6."));
 
     GameSetup setup;
     for(unsigned int seat = 0 ; seat < 3 ; seat++)

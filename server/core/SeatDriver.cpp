@@ -4,6 +4,8 @@
 #include "core/GameAbandoned.h"
 #include "core/Wait.h"
 
+#include <romanian_whist/CardValidator.h>
+
 #include <algorithm>
 #include <utility>
 
@@ -69,7 +71,7 @@ std::optional<std::size_t> SeatDriver::playCard(const PlayContext& context, bool
     if(!member_)
         return computer_.provider->playCard(context);
 
-    const std::vector<Card> legalCards = validator_.getLegalCards(context.hand, context.trump, context.leadSuit);
+    const std::vector<Card> legalCards = CardValidator::getLegalCards(context.hand, context.trump, context.leadSuit);
     if(legalCards.empty())
         return std::nullopt;
 

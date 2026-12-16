@@ -7,19 +7,19 @@
       {
         "name" : "Bogdan",
         "place" : 1,
-        "score" : 40,
+        "score" : 41,
         "seat" : 1
       },
       {
         "name" : "Cora",
         "place" : 2,
-        "score" : 18,
+        "score" : 31,
         "seat" : 2
       },
       {
         "name" : "Ana",
         "place" : 3,
-        "score" : -4,
+        "score" : 2,
         "seat" : 0
       }
     ],
@@ -28,7 +28,7 @@
       {
         "name" : "Bogdan",
         "place" : 1,
-        "score" : 40,
+        "score" : 41,
         "seat" : 1
       }
     ]
@@ -64,7 +64,7 @@
         "losses" : 0,
         "name" : "Ana",
         "roundScore" : 0,
-        "total" : -4,
+        "total" : 2,
         "wins" : 1,
         "won" : 0
       },
@@ -75,7 +75,7 @@
         "losses" : 1,
         "name" : "Bogdan",
         "roundScore" : 0,
-        "total" : 40,
+        "total" : 41,
         "wins" : 0,
         "won" : 0
       },
@@ -83,11 +83,11 @@
         "bet" : 0,
         "bidOrder" : 2,
         "cards" : 0,
-        "losses" : 2,
+        "losses" : 0,
         "name" : "Cora",
         "roundScore" : 0,
-        "total" : 18,
-        "wins" : 0,
+        "total" : 31,
+        "wins" : 1,
         "won" : 1
       }
     ],
