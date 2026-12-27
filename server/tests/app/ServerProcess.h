@@ -135,6 +135,19 @@ public:
         return std::nullopt;
     }
 
+    // Stops the server and reads its output to the end. log() then holds all it printed, what it
+    // said while answering requests included.
+    void stopAndReadLog()
+    {
+        signal(SIGTERM);
+        // No line holds a newline, so this reads until the server closes its output.
+        waitForLine("\n", 10s);
+        log_ += pending_;
+        pending_.clear();
+        REQUIRE(waitForExit(5s) == 0);
+    }
+
+    // The lines read so far: by waitForLine, or all of them after stopAndReadLog.
     const std::string& log() const { return log_; }
 
 private:

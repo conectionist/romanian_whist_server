@@ -202,10 +202,12 @@ TEST_CASE("A server given the settings answers with them and allows Rybbit on ev
     CHECK(refused.starts_with("HTTP/1.1 404"));
     CHECK(refused.find(header) != std::string::npos);
 
+    server.process->stopAndReadLog();
     const std::string& log = server.process->log();
     INFO(log);
     CHECK(occurrences(log, "analytics") == 1);
     CHECK(lineWith(log, "analytics on: Rybbit at rybbit.example.org").find(" INFO ") != std::string::npos);
+    CHECK(occurrences(log, " WARN ") == 0);
 }
 
 TEST_CASE("A server with empty settings, or none, says nothing of analytics", "[analytics][process]")
@@ -222,9 +224,12 @@ TEST_CASE("A server with empty settings, or none, says nothing of analytics", "[
         CHECK(std::string(response->body()) == "null");
         CHECK(response->getHeader("Content-Security-Policy") == contentSecurityPolicy);
 
-        INFO(server.process->log());
-        CHECK(server.process->log().find("analytics") == std::string::npos);
-        CHECK(server.process->log().find("RYBBIT") == std::string::npos);
+        server.process->stopAndReadLog();
+        const std::string& log = server.process->log();
+        INFO(log);
+        CHECK(log.find("analytics") == std::string::npos);
+        CHECK(log.find("RYBBIT") == std::string::npos);
+        CHECK(occurrences(log, " WARN ") == 0);
     }
 }
 
@@ -248,8 +253,10 @@ TEST_CASE("Unusable settings leave the server as it was, healthy, with one warni
     CHECK(check.status == 0);
     CHECK(check.output == "ok\n");
 
+    server.process->stopAndReadLog();
     const std::string& log = server.process->log();
     INFO(log);
+    CHECK(occurrences(log, " WARN ") == 1);
     CHECK(occurrences(log, "RYBBIT_SITE_ID") == 1);
     const std::string warning = lineWith(log, "RYBBIT_SITE_ID");
     CHECK(warning.find(" WARN ") != std::string::npos);
