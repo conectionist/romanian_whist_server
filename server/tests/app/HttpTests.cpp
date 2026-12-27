@@ -137,6 +137,7 @@ TEST_CASE("The caching rule of each kind of path", "[http][cache]")
     CHECK(cacheControlFor("/") == "no-cache");
     CHECK(cacheControlFor("/index.html") == "no-cache");
     CHECK(cacheControlFor("/t/K7QM4P") == "no-cache");
+    CHECK(cacheControlFor("/analytics.json") == "no-cache");
     CHECK(cacheControlFor("/version") == "no-store");
     CHECK(cacheControlFor("/health") == "no-store");
     CHECK(cacheControlFor("/cards/AS.webp") == "public, max-age=3600");
@@ -222,6 +223,7 @@ TEST_CASE("Every answer that goes through Drogon's sending has the page's header
         {"/t/K7QM4P", drogon::k200OK, "no-cache"},
         {"/version", drogon::k200OK, "no-store"},
         {"/health", drogon::k200OK, "no-store"},
+        {"/analytics.json", drogon::k200OK, "no-cache"},
 
         // Missing files, a type that is not served, a table link that is no table's, a dot folder, and
         // the WebSocket's path asked for as a page.
@@ -290,7 +292,7 @@ TEST_CASE("A method the route does not take is refused with the policy and no ca
     // without is refused.
     for(const auto& [path, status] : std::vector<std::pair<std::string, drogon::HttpStatusCode>>{
             {"/version", drogon::k405MethodNotAllowed}, {"/health", drogon::k405MethodNotAllowed},
-            {"/t/K7QM4P", drogon::k404NotFound}})
+            {"/analytics.json", drogon::k405MethodNotAllowed}, {"/t/K7QM4P", drogon::k404NotFound}})
     {
         CAPTURE(path);
         const auto [result, response] = fetch(server.port, path, {}, drogon::Post);

@@ -1,5 +1,7 @@
 # Everything but main(), so the tests start the same server main() does.
 add_library(whist_app STATIC
+    Analytics.h
+    Analytics.cpp
     ServerOptions.h
     ServerOptions.cpp
     Server.h

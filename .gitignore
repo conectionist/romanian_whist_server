@@ -4,4 +4,5 @@
 compile_commands.json
 
 # The settings a deployment is made with.
+/.env
 /deploy/.env
