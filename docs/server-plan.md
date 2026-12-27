@@ -990,7 +990,8 @@ has it, and with no header, or one that is not an address, the peer's. An IPv6 a
 **The page:**
 
 - The server sends it with a strict Content-Security-Policy: no inline script, and
-  `connect-src 'self'`.
+  `connect-src 'self'`. With analytics on, Rybbit's origin joins `'self'` for scripts and for
+  requests, and nowhere else ([§12.3](#123-either-way)).
 - The page's own rules, such as player-chosen text going in only through `textContent`, are in
   [its plan's §12](https://github.com/conectionist/romanian_whist_web/blob/master/docs/page-plan.md#12-security).
 
@@ -1196,9 +1197,10 @@ with `libjsoncpp25`, and recording the failing log.
   test (`[options]`) fails when the two differ in anything else, or when the image's cannot be
   loaded.
   Settings have no environment overrides: to change one, mount a file over
-  `/etc/whist/config.json`. The address and port 8080 must stay, since the health check uses them.
-  The port on the host is `WHIST_LISTEN`, in the own-proxy compose file; the full stack's server
-  publishes none.
+  `/etc/whist/config.json`. The two analytics variables are no settings of the file, and are read
+  from the environment ([§12.3](#123-either-way)). The address and port 8080 must stay, since the
+  health check uses them. The port on the host is `WHIST_LISTEN`, in the own-proxy compose file; the
+  full stack's server publishes none.
 - **Stopping.** `STOPSIGNAL SIGTERM`: the server's handlers only set a flag, and a timer on the main
   loop then drains ([§12.3](#123-either-way)) and exits with 0, so it is safe as PID 1. With nobody
   at its games it is at once; otherwise it waits for them, at most `drain_ms` (15 minutes). The
@@ -1217,7 +1219,9 @@ with `libjsoncpp25`, and recording the failing log.
 **The compose files.** `deploy/docker-compose.yml` is the full stack, with Caddy requiring
 `WHIST_DOMAIN` (a domain name for HTTPS, or `:80` for a trial). `deploy/docker-compose.own-proxy.yml`
 is [§12.1.1](#1211-behind-your-own-proxy). `compose.yaml` builds the server from the checkout.
-`deploy/.env.example` names every variable and which file uses it.
+`deploy/.env.example` names every variable and which file uses it. `RYBBIT_SITE_ID` and
+`RYBBIT_SCRIPT_URL` go to `web` in the full stack, and to `server` in the own-proxy setup and in
+`compose.yaml`, empty when `.env` leaves them out.
 
 **CI** (`.github/workflows/ci.yml`):
 
@@ -1230,8 +1234,9 @@ is [§12.1.1](#1211-behind-your-own-proxy). `compose.yaml` builds the server fro
   `tools/smoke/smoke.mjs` and a short run of the load test. It checks the health check and
   `/health`, a stop with nobody at the games and one with a game someone is at (exit code 0, the
   second after a drain, with `/health` saying 503 meanwhile), and the compose files' grace period
-  against `drain_ms`. It holds the size to its budget. A tag must equal the `VERSION` in
-  `CMakeLists.txt`.
+  against `drain_ms`. It runs the image with the analytics variables set and with a wrong one, and
+  checks that the compose files pass them on. It holds the size to its budget. A tag must equal the
+  `VERSION` in `CMakeLists.txt`.
 - **`publish`:** needs the three jobs above, and runs only on a push to `master` or to a version
   tag, or when a manual run asks for it, which tags the image `sha-<commit>` and with the branch's
   name, never `latest`. A pull request never publishes.
@@ -1270,7 +1275,7 @@ should claim ports or fetch certificates.
 | MIME types | Caddy | Drogon (`woff2` as `application/font-woff2`, which browsers accept) | same |
 | Compression | zstd and gzip | Drogon's gzip | same |
 | CSP, `nosniff`, `Referrer-Policy` | Caddy | the user's proxy, from the examples | the server, on every answer that goes through Drogon's sending: pages and files, 304 and 404, `/t/`, `/version`, `/health` and the WebSocket's 101. Not the 400, 405 (a method it does not know) and 413 that Drogon's parser writes itself, which have no body and no headers. No answer has a `Server` header, and the 404 page is a plain one that names no version |
-| `Cache-Control` | Caddy | the user's proxy, from the examples; old hashed files stay in the volume, so an old `index.html` still works | the server, on 2xx and 304 only: `/assets/*` a year and immutable; `/`, `/index.html` and `/t/*` `no-cache`; `/version` and `/health` `no-store`; the rest an hour |
+| `Cache-Control` | Caddy | the user's proxy, from the examples; old hashed files stay in the volume, so an old `index.html` still works | the server, on 2xx and 304 only: `/assets/*` a year and immutable; `/`, `/index.html`, `/analytics.json` and `/t/*` `no-cache`; `/version` and `/health` `no-store`; the rest an hour |
 | Dotfiles | hidden | `dist/` has none | refused by the server: a path with a segment that starts with a dot, `%2e` included, is a 404 |
 | Files over 200 KB | Caddy | Drogon's sendfile | read whole by the server (`enableSendfile(false)`), so one that changes is never served cut short |
 | `/version`, `/health` | passed on, never cached | the server | the server |
@@ -1298,7 +1303,8 @@ That is acceptable without a server change now: the examples carry the headers u
   examples carried the headers, in files of their own because an nginx location's `add_header`
   drops the ones it inherits. The game needs a host of its own: a sub-path is not supported, since
   the page's links start at the root. The CSP string is the page's, and the server's copy is
-  `server/app/PageHeaders.h`, which the page's CI reads.
+  `server/app/PageHeaders.h`, which the page's CI reads. With analytics on, the server sends that
+  string with Rybbit's origin added ([§12.3](#123-either-way)).
 - **Upgrades:** `pull && up -d` runs `page` again, which copies the files that changed.
   Drogon's file cache lasts 5 s. To clear the old files, `docker compose down && docker volume rm
   whist_page`.
@@ -1509,6 +1515,18 @@ request. The commits after it change only this plan.
   how many games run and how many are attended, so the journal shows how long a drain took and how
   many games it cut. The container's stop grace period has to outlast `drain_ms`. Deploys wait for
   a quiet moment.
+- **Analytics,** optional: the web app's visits, sent by the visitor's browser to a Rybbit that
+  whoever runs the server hosts. The server reads `RYBBIT_SITE_ID` and `RYBBIT_SCRIPT_URL` from the
+  environment once, at start, and never contacts Rybbit.
+  - `GET /analytics.json`, `no-cache`, is `{"siteId":…,"scriptUrl":…}` when both are good, `null`
+    when both are empty or unset, and `"invalid"` otherwise. A good id is letters, digits, `_` and
+    `-`; a good address is `https://host[:port][/path]/script.js`. The bytes are those the web
+    app's Caddy answers with in the full stack. The route wins over the `analytics.json` that the
+    web app ships in `document_root`.
+  - When on, the content-security-policy of every answer names the address's origin in `script-src`
+    and `connect-src`; otherwise it is the string in `PageHeaders.h`, to the byte.
+  - A wrong value logs one warning, and changes nothing else: the server starts, and `/health` and
+    the health check say what they would have said.
 - **Health:**
   - `GET /health` (`app().registerHandler`), for uptime monitoring: 200 `{"status":"ok"}`, and 503
     `{"status":"draining"}` from the moment the server is asked to stop. `GET /version` gives

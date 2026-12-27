@@ -251,8 +251,9 @@ docker compose up -d
 [`deploy/docker-compose.own-proxy.yml`](deploy/docker-compose.own-proxy.yml) uses the same two
 images. A one-shot `page` service copies the built page out of the page's image into a volume, and
 exits; the server mounts that volume read-only as its `document_root`. Nothing of ours claims a
-port or fetches a certificate. `.env` can set `WHIST_SERVER_TAG`, `WHIST_WEB_TAG` and
-`WHIST_LISTEN`, which is where the server listens (`127.0.0.1:8080`). It speaks plain HTTP: use
+port or fetches a certificate. `.env` can set `WHIST_SERVER_TAG`, `WHIST_WEB_TAG`,
+[the two of analytics](#analytics-optional) and `WHIST_LISTEN`, which is where the server listens
+(`127.0.0.1:8080`). It speaks plain HTTP: use
 `0.0.0.0:8080` only for a proxy on another host, over a private network, and never where the open
 internet or a network of strangers can reach it. The server believes `X-Forwarded-For` from the
 private ranges (`trusted_proxies` in its configuration), so anyone who reaches the port from one
@@ -313,19 +314,51 @@ networks:
     external: true
 ```
 
-**The headers.** The server sends a content-security-policy, `nosniff`, a referrer policy and cache
-rules itself: on every answer but the 400, 405 (for a method it does not know) and 413 that its
-parser writes, which have no body and no headers. The
-cache rules are on successful answers only, and keep `/version` and `/health` out of every cache,
-so a new server shows at once. No answer says what server or which version it is: there is no
-`Server` header, and the 404 page is a plain one. The examples add nothing, and a proxy that did would send a header
-twice.
+**The headers.** The server sends a content-security-policy (with [analytics](#analytics-optional)
+on, one that allows Rybbit too), `nosniff`, a referrer policy and cache rules itself: on every
+answer but the 400, 405 (for a method it does not know) and 413 that its parser writes, which have
+no body and no headers. The cache rules are on successful answers only, and keep `/version` and
+`/health` out of every cache, so a new server shows at once. No answer says what server or which
+version it is: there is no `Server` header, and the 404 page is a plain one. The examples add
+nothing, and a proxy that did would send a header twice.
 
 - **Updating:** `docker compose pull && docker compose up -d` runs `page` again, which copies the
   files that changed. The server restarts only when its own image is new, and drains first. The files of the older page stay, so a tab open on it still finds its scripts. To
   clear them: `docker compose down && docker volume rm whist_page`.
 - **Stopping** drains, as for the full stack: the compose file gives the server 16 minutes, and
   `docker compose up -d` can wait that long when it replaces a running server.
+
+## Analytics (optional)
+
+The web app can send its visits to a Rybbit of your own, which shows what your players use: systems,
+screen sizes, where they came from. It is off unless you set both of these in `.env`, then run
+`docker compose up -d`:
+
+```
+RYBBIT_SITE_ID=<the site's id in Rybbit>
+RYBBIT_SCRIPT_URL=https://rybbit.example.org/api/script.js
+```
+
+The browser reads the two from `/analytics.json`, and the content-security-policy then allows
+Rybbit's origin, for the script and for what it sends. In the full stack the web app's container
+does both; behind your own proxy, and without Docker, the server does.
+
+- **Neither set:** `/analytics.json` is `null`, and nothing else changes.
+- **A wrong value,** such as one without the other, an id with anything but letters, digits, `_` and
+  `-`, or an address that is not an `https://…/script.js` with no query: analytics stays off and
+  `/analytics.json` is `"invalid"`. Where the server answers, it starts and stays healthy, and its
+  log has one warning, at start.
+- **Rybbit down or blocked:** the server never contacts it, only the visitors' browsers do. Their
+  visits go uncounted, and the game plays as usual.
+
+The two are not keys of `config.json`. Without Docker, give them to the service with
+`sudo systemctl edit whist-server`, and restart it:
+
+```
+[Service]
+Environment=RYBBIT_SITE_ID=<the site's id>
+Environment=RYBBIT_SCRIPT_URL=https://rybbit.example.org/api/script.js
+```
 
 ## Getting the code
 
