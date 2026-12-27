@@ -1220,8 +1220,9 @@ with `libjsoncpp25`, and recording the failing log.
 `WHIST_DOMAIN` (a domain name for HTTPS, or `:80` for a trial). `deploy/docker-compose.own-proxy.yml`
 is [§12.1.1](#1211-behind-your-own-proxy). `compose.yaml` builds the server from the checkout.
 `deploy/.env.example` names every variable and which file uses it. `RYBBIT_SITE_ID` and
-`RYBBIT_SCRIPT_URL` go to `web` in the full stack, and to `server` in the own-proxy setup and in
-`compose.yaml`, empty when `.env` leaves them out.
+`RYBBIT_SCRIPT_URL` go to `web` in the full stack, and to `server` in the own-proxy setup, empty
+when `.env` leaves them out. `compose.yaml` does not pass them: it runs the server without the web
+app, so there are no visits to count.
 
 **CI** (`.github/workflows/ci.yml`):
 
@@ -1235,8 +1236,8 @@ is [§12.1.1](#1211-behind-your-own-proxy). `compose.yaml` builds the server fro
   `/health`, a stop with nobody at the games and one with a game someone is at (exit code 0, the
   second after a drain, with `/health` saying 503 meanwhile), and the compose files' grace period
   against `drain_ms`. It runs the image with the analytics variables set and with a wrong one, and
-  checks that the compose files pass them on. It holds the size to its budget. A tag must equal the
-  `VERSION` in `CMakeLists.txt`.
+  checks that the compose files in `deploy/` pass them on. It holds the size to its budget. A tag
+  must equal the `VERSION` in `CMakeLists.txt`.
 - **`publish`:** needs the three jobs above, and runs only on a push to `master` or to a version
   tag, or when a manual run asks for it, which tags the image `sha-<commit>` and with the branch's
   name, never `latest`. A pull request never publishes.

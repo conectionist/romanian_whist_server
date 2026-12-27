@@ -257,7 +257,7 @@ jobs:
 
           # Each setup passes the analytics settings to the service that answers for them.
           url=https://rybbit.example.org/api/script.js
-          for setup in "deploy/docker-compose.yml web" "deploy/docker-compose.own-proxy.yml server" "compose.yaml server"; do
+          for setup in "deploy/docker-compose.yml web" "deploy/docker-compose.own-proxy.yml server"; do
             read -r file service <<< "$setup"
             passed=$(WHIST_DOMAIN=:80 RYBBIT_SITE_ID=ci-server RYBBIT_SCRIPT_URL=$url \
                 docker compose -f "$file" config --format json \
