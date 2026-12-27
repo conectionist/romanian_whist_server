@@ -26,12 +26,12 @@ bool succeeded(drogon::HttpStatusCode code)
     return (number >= 200 && number < 300) || code == drogon::k304NotModified;
 }
 
-drogon::HttpResponsePtr jsonResponse(const Json::Value& body, drogon::HttpStatusCode code)
+drogon::HttpResponsePtr jsonResponse(std::string body, drogon::HttpStatusCode code)
 {
     drogon::HttpResponsePtr response = drogon::HttpResponse::newHttpResponse();
     response->setStatusCode(code);
     response->setContentTypeCode(drogon::CT_APPLICATION_JSON);
-    response->setBody(toText(body));
+    response->setBody(std::move(body));
     return response;
 }
 
@@ -54,16 +54,17 @@ std::string_view cacheControlFor(std::string_view path)
 {
     if(path.starts_with("/assets/"))
         return "public, max-age=31536000, immutable";
-    if(path == "/" || path == "/index.html" || path.starts_with("/t/"))
+    if(path == "/" || path == "/index.html" || path == "/analytics.json" || path.starts_with("/t/"))
         return "no-cache";
     if(path == "/version" || path == "/health")
         return "no-store";
     return "public, max-age=3600";
 }
 
-void addPageHeaders(const drogon::HttpRequestPtr& request, const drogon::HttpResponsePtr& response)
+void addPageHeaders(const drogon::HttpRequestPtr& request, const drogon::HttpResponsePtr& response,
+                    std::string_view policy)
 {
-    setHeader(response, "Content-Security-Policy", contentSecurityPolicy);
+    setHeader(response, "Content-Security-Policy", policy);
     setHeader(response, "X-Content-Type-Options", contentTypeOptions);
     setHeader(response, "Referrer-Policy", referrerPolicy);
 
@@ -92,14 +93,19 @@ drogon::HttpResponsePtr versionResponse(std::string_view version, std::string_vi
     body["version"] = std::string(version);
     body["commit"] = std::string(commit);
     body["protocol"] = protocol;
-    return jsonResponse(body, drogon::k200OK);
+    return jsonResponse(toText(body), drogon::k200OK);
 }
 
 drogon::HttpResponsePtr healthResponse(bool draining)
 {
     Json::Value body(Json::objectValue);
     body["status"] = draining ? "draining" : "ok";
-    return jsonResponse(body, draining ? drogon::k503ServiceUnavailable : drogon::k200OK);
+    return jsonResponse(toText(body), draining ? drogon::k503ServiceUnavailable : drogon::k200OK);
+}
+
+drogon::HttpResponsePtr analyticsResponse(std::string_view settings)
+{
+    return jsonResponse(std::string(settings), drogon::k200OK);
 }
 
 } // namespace whist

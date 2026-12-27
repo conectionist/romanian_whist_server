@@ -16,10 +16,11 @@ bool hasDotSegment(std::string_view path);
 // How long a browser may keep what a successful answer to this path holds.
 std::string_view cacheControlFor(std::string_view path);
 
-// Sets the page's headers on a response, and the caching rule on a successful one. A header that is
-// already right is not written again, so a response that Drogon keeps and sends many times is only
-// read.
-void addPageHeaders(const drogon::HttpRequestPtr& request, const drogon::HttpResponsePtr& response);
+// Sets the web app's headers on a response, with this content-security-policy, and the caching rule
+// on a successful one. A header that is already right is not written again, so a response that Drogon
+// keeps and sends many times is only read.
+void addPageHeaders(const drogon::HttpRequestPtr& request, const drogon::HttpResponsePtr& response,
+                    std::string_view policy);
 
 // What a path with nothing at it is answered with. Drogon's own page names its version.
 drogon::HttpResponsePtr notFoundPage();
@@ -29,6 +30,9 @@ drogon::HttpResponsePtr versionResponse(std::string_view version, std::string_vi
 
 // 200 {"status":"ok"}, or 503 {"status":"draining"} for a server that has begun to stop.
 drogon::HttpResponsePtr healthResponse(bool draining);
+
+// /analytics.json: the web app's analytics settings, as Analytics made them.
+drogon::HttpResponsePtr analyticsResponse(std::string_view settings);
 
 } // namespace whist
 

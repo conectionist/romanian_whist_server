@@ -71,6 +71,7 @@ add_executable(app_tests
     app/ServerProcess.h
     app/SpikeController.h
     app/SpikeController.cpp
+    app/AnalyticsTests.cpp
     app/DropTests.cpp
     app/GameTests.cpp
     app/HealthCheckTests.cpp

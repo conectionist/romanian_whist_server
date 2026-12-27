@@ -133,9 +133,15 @@ void watchStatus(std::chrono::milliseconds interval)
     });
 }
 
-void announce()
+void announce(const Analytics& analytics)
 {
     LOG_INFO << "whist_server " << std::string(serverVersion()) << ", engine " << std::string(engineVersion());
+
+    if(analytics.state == Analytics::State::On)
+        LOG_INFO << "analytics on: Rybbit at " << analytics.host;
+    else if(analytics.state == Analytics::State::Unusable)
+        LOG_WARN << "analytics off: RYBBIT_SITE_ID and RYBBIT_SCRIPT_URL must both be empty, or be a site id "
+                    "and the https address of a script.js";
 
     // Drogon opens one socket per I/O thread on each address, so each is listed once.
     std::set<std::string> addresses;
@@ -162,8 +168,8 @@ void whenListening(std::function<void()> done)
     });
 }
 
-// What the page and a monitor ask the server about itself.
-void serveStatusPages()
+// What the web app and a monitor ask the server about itself.
+void serveStatusPages(const std::string& analyticsSettings)
 {
     drogon::app().registerHandler(
         "/version",
@@ -177,6 +183,16 @@ void serveStatusPages()
         [](const drogon::HttpRequestPtr&, std::function<void(const drogon::HttpResponsePtr&)>&& respond)
         {
             respond(healthResponse(service()->draining()));
+        },
+        {drogon::Get});
+
+    // A route comes before the files, so this wins over an analytics.json in the document root.
+    drogon::app().registerHandler(
+        "/analytics.json",
+        [analyticsSettings](const drogon::HttpRequestPtr&,
+                            std::function<void(const drogon::HttpResponsePtr&)>&& respond)
+        {
+            respond(analyticsResponse(analyticsSettings));
         },
         {drogon::Get});
 }
@@ -227,7 +243,7 @@ ServiceOptions serviceOptionsFrom(const ServerOptions& options)
     return serviceOptions;
 }
 
-void configureApp(const ServerOptions& options, std::function<void()> onListening)
+void configureApp(const ServerOptions& options, std::function<void()> onListening, Analytics analytics)
 {
     // Drogon makes this folder, with 256 more inside it, at start, and writes there any request body
     // over its in-memory limit. No route takes a body, so bodies are capped at that limit and
@@ -265,25 +281,30 @@ void configureApp(const ServerOptions& options, std::function<void()> onListenin
             else
                 proceed();
         })
-        .registerPreSendingAdvice(addPageHeaders)
+        .registerPreSendingAdvice([policy = analytics.policy](const drogon::HttpRequestPtr& request,
+                                                             const drogon::HttpResponsePtr& response)
+        {
+            addPageHeaders(request, response, policy);
+        })
         .registerController(std::make_shared<GameController>(service(), options.pingInterval,
                                                            TrustedProxies(options.trustedProxies)))
         .disableSigtermHandling()
         .registerBeginningAdvice([drainTime = options.drainTime, reapInterval = options.reapInterval,
-                                  statusInterval = options.statusLogInterval, onListening = std::move(onListening)]
+                                  statusInterval = options.statusLogInterval, onListening = std::move(onListening),
+                                  analytics]
         {
             watchForStop(drainTime);
             watchForSilence(reapInterval);
             watchStatus(statusInterval);
-            whenListening([onListening]
+            whenListening([onListening, analytics]
             {
-                announce();
+                announce(analytics);
                 if(onListening)
                     onListening();
             });
         });
 
-    serveStatusPages();
+    serveStatusPages(analytics.settings);
     serveTableLinks(options.documentRoot);
     installStopHandlers();
 }

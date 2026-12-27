@@ -7,6 +7,7 @@
 #include <csignal>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -22,11 +23,29 @@ namespace whist::test
 
 using namespace std::chrono_literals;
 
+// The environment of a server under test: this process's, with `variables`, each NAME=value, added.
+// Analytics settings the test process was started with are left out, so a server has only the ones
+// its test gives.
+inline std::vector<char*> serverEnvironment(std::vector<std::string>& variables)
+{
+    std::vector<char*> entries;
+    for(char** entry = environ ; *entry != nullptr ; entry++)
+    {
+        const std::string_view name(*entry);
+        if(!name.starts_with("RYBBIT_"))
+            entries.push_back(*entry);
+    }
+    for(std::string& variable : variables)
+        entries.push_back(variable.data());
+    entries.push_back(nullptr);
+    return entries;
+}
+
 // whist_server as a child process, with its standard output read through a pipe.
 class ServerProcess
 {
 public:
-    explicit ServerProcess(const std::string& configPath)
+    explicit ServerProcess(const std::string& configPath, std::vector<std::string> variables = {})
     {
         int fds[2];
         REQUIRE(::pipe(fds) == 0);
@@ -41,7 +60,8 @@ public:
         std::string flag = "--config";
         std::string config = configPath;
         char* argv[] = {path.data(), flag.data(), config.data(), nullptr};
-        const int spawned = posix_spawn(&pid_, path.c_str(), &actions, nullptr, argv, environ);
+        std::vector<char*> environment = serverEnvironment(variables);
+        const int spawned = posix_spawn(&pid_, path.c_str(), &actions, nullptr, argv, environment.data());
         posix_spawn_file_actions_destroy(&actions);
         ::close(fds[1]);
         output_ = fds[0];
@@ -132,7 +152,7 @@ struct RunResult
     std::string output;
 };
 
-inline RunResult runServer(const std::vector<std::string>& arguments)
+inline RunResult runServer(const std::vector<std::string>& arguments, std::vector<std::string> variables = {})
 {
     int fds[2];
     REQUIRE(::pipe(fds) == 0);
@@ -151,7 +171,8 @@ inline RunResult runServer(const std::vector<std::string>& arguments)
     argv.push_back(nullptr);
 
     pid_t pid = -1;
-    const int spawned = posix_spawn(&pid, path.c_str(), &actions, nullptr, argv.data(), environ);
+    std::vector<char*> environment = serverEnvironment(variables);
+    const int spawned = posix_spawn(&pid, path.c_str(), &actions, nullptr, argv.data(), environment.data());
     posix_spawn_file_actions_destroy(&actions);
     ::close(fds[1]);
     REQUIRE(spawned == 0);

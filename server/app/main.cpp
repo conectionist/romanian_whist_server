@@ -4,8 +4,21 @@
 #include <drogon/drogon.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <string_view>
+
+namespace
+{
+
+// A variable that is not set reads as an empty one.
+std::string_view environmentVariable(const char* name)
+{
+    const char* value = std::getenv(name);
+    return value ? value : "";
+}
+
+} // namespace
 
 int main(int argc, char* argv[])
 {
@@ -39,7 +52,9 @@ int main(int argc, char* argv[])
         if(healthCheck)
             return whist::healthCheck(options);
 
-        whist::configureApp(options);
+        whist::configureApp(options, {},
+                            whist::analyticsFrom(environmentVariable("RYBBIT_SITE_ID"),
+                                                 environmentVariable("RYBBIT_SCRIPT_URL")));
     }
     catch(const std::exception& error)
     {
