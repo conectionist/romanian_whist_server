@@ -323,21 +323,31 @@ version it is: there is no `Server` header, and the 404 page is a plain one. The
 nothing, and a proxy that did would send a header twice.
 
 - **Updating:** `docker compose pull && docker compose up -d` runs `page` again, which copies the
-  files that changed. The server restarts only when its own image is new, and drains first. The files of the older page stay, so a tab open on it still finds its scripts. To
-  clear them: `docker compose down && docker volume rm whist_page`.
+  files that changed. The server restarts, and drains first, only when its own image is new or what
+  `.env` sets for it has changed, such as the [analytics](#analytics-optional) variables. The files
+  of the older page stay, so a tab open on it still finds its scripts. To clear them:
+  `docker compose down && docker volume rm whist_page`.
 - **Stopping** drains, as for the full stack: the compose file gives the server 16 minutes, and
   `docker compose up -d` can wait that long when it replaces a running server.
 
 ## Analytics (optional)
 
 The web app can send its visits to a Rybbit of your own, which shows what your players use: systems,
-screen sizes, where they came from. It is off unless you set both of these in `.env`, then run
-`docker compose up -d`:
+screen sizes, where they came from. It needs this server from 1.2.0 and the web app from 2.2.0 on:
+with an older web app nothing is counted, whatever the variables say.
+
+It is off unless you set both of these in `.env`, then run `docker compose up -d`:
 
 ```
 RYBBIT_SITE_ID=<the site's id in Rybbit>
 RYBBIT_SCRIPT_URL=https://rybbit.example.org/api/script.js
 ```
+
+That replaces a container, as every later change of the two does:
+
+- behind your own proxy, `server`, which drains first: for up to 15 minutes it takes no new games,
+  and a game still running at the end is cut;
+- in the full stack, `web`, which drops every connection. Players can reconnect.
 
 The browser reads the two from `/analytics.json`, and the content-security-policy then allows
 Rybbit's origin, for the script and for what it sends. In the full stack the web app's container
