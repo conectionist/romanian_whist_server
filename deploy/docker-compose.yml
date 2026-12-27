@@ -32,6 +32,9 @@ services:
     environment:
       SITE_ADDRESS: ${WHIST_DOMAIN:?set WHIST_DOMAIN in .env, such as whist.example.org, or :80 for plain HTTP}
       WHIST_SERVER_ADDRESS: server:8080
+      # Optional: analytics in your own Rybbit, both or neither. See .env.example.
+      RYBBIT_SITE_ID: ${RYBBIT_SITE_ID:-}
+      RYBBIT_SCRIPT_URL: ${RYBBIT_SCRIPT_URL:-}
     volumes: [caddy_data:/data, caddy_config:/config]
     logging: *logging
 

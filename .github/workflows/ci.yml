@@ -219,6 +219,32 @@ jobs:
           grep -q "1 attended" "$RUNNER_TEMP/whist-drain.log"
           grep -q "drain time is up" "$RUNNER_TEMP/whist-drain.log"
 
+      # The analytics settings come from the environment. A wrong value must not keep the server from
+      # becoming healthy.
+      - name: Run the image with analytics set, and with a wrong value
+        run: |
+          run() {
+            docker run -d --name whist-analytics --read-only --tmpfs /tmp --cap-drop ALL \
+                --security-opt no-new-privileges -p 127.0.0.1:8080:8080 \
+                -e RYBBIT_SITE_ID=ci-server -e RYBBIT_SCRIPT_URL="$1" "$IMAGE:ci"
+            timeout 60 sh -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" whist-analytics)" = healthy ]; do sleep 1; done'
+            curl -fsS -D "$RUNNER_TEMP/headers" -o /dev/null http://127.0.0.1:8080/
+          }
+
+          run https://rybbit.example.org/api/script.js
+          test "$(curl -fsS http://127.0.0.1:8080/analytics.json)" \
+              = '{"siteId":"ci-server","scriptUrl":"https://rybbit.example.org/api/script.js"}'
+          grep -qi "script-src 'self' https://rybbit.example.org;.* connect-src 'self' https://rybbit.example.org;" \
+              "$RUNNER_TEMP/headers"
+          docker rm -f whist-analytics
+
+          run http://rybbit.example.org/api/script.js
+          test "$(curl -fsS http://127.0.0.1:8080/analytics.json)" = '"invalid"'
+          grep -qi "connect-src 'self';" "$RUNNER_TEMP/headers"
+          test "$(grep -c rybbit "$RUNNER_TEMP/headers" || true)" = 0
+          docker logs whist-analytics 2>&1 | grep -q "analytics off: RYBBIT_SITE_ID"
+          docker rm -f whist-analytics
+
       # A server that is stopped drains for drain_ms, and Docker kills it when the grace period is up.
       - name: Check the compose files
         run: |
@@ -228,6 +254,16 @@ jobs:
           test "$(WHIST_DOMAIN=:80 docker compose -f deploy/docker-compose.yml config --format json | jq -r .services.server.stop_grace_period)" = 16m0s
           test "$(docker compose -f deploy/docker-compose.own-proxy.yml config --format json | jq -r .services.server.stop_grace_period)" = 16m0s
           node -e 'const d = require("./deploy/docker-config.json").drain_ms; if (!(d < 16 * 60 * 1000)) { console.error(`drain_ms ${d} is not under the 16 minute stop_grace_period`); process.exit(1); }'
+
+          # Each setup passes the analytics settings to the service that answers for them.
+          url=https://rybbit.example.org/api/script.js
+          for setup in "deploy/docker-compose.yml web" "deploy/docker-compose.own-proxy.yml server" "compose.yaml server"; do
+            read -r file service <<< "$setup"
+            passed=$(WHIST_DOMAIN=:80 RYBBIT_SITE_ID=ci-server RYBBIT_SCRIPT_URL=$url \
+                docker compose -f "$file" config --format json \
+                | jq -r ".services.$service.environment | .RYBBIT_SITE_ID + \" \" + .RYBBIT_SCRIPT_URL")
+            test "$passed" = "ci-server $url"
+          done
 
       # The sum of the layers: the size docker image inspect gives depends on the runner's image store.
       - name: Check the image's size against its budget
@@ -241,6 +277,7 @@ jobs:
         run: |
           docker logs whist || true
           docker logs whist-drain || true
+          docker logs whist-analytics || true
 
   # Only master, a version tag, or a manual run that asks for it. A pull request never publishes.
   publish:

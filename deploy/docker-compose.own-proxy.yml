@@ -39,6 +39,10 @@ services:
     depends_on:
       page: { condition: service_completed_successfully }
     ports: ["${WHIST_LISTEN:-127.0.0.1:8080}:8080"]
+    environment:
+      # Optional: analytics in your own Rybbit, both or neither. See .env.example.
+      RYBBIT_SITE_ID: ${RYBBIT_SITE_ID:-}
+      RYBBIT_SCRIPT_URL: ${RYBBIT_SCRIPT_URL:-}
     volumes:
       - type: volume
         source: page

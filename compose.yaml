@@ -7,6 +7,10 @@ services:
         JOBS: ${WHIST_JOBS:-2}
         WHIST_COMMIT: ${WHIST_COMMIT:-}
     ports: ["127.0.0.1:8080:8080"]
+    environment:
+      # Optional: analytics in your own Rybbit, both or neither. See deploy/.env.example.
+      RYBBIT_SITE_ID: ${RYBBIT_SITE_ID:-}
+      RYBBIT_SCRIPT_URL: ${RYBBIT_SCRIPT_URL:-}
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
