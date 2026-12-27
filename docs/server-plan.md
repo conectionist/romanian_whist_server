@@ -1304,7 +1304,7 @@ That is acceptable without a server change now: the examples carry the headers u
   examples carried the headers, in files of their own because an nginx location's `add_header`
   drops the ones it inherits. The game needs a host of its own: a sub-path is not supported, since
   the page's links start at the root. The CSP string is the page's, and the server's copy is
-  `server/app/PageHeaders.h`, which the page's CI reads. With analytics on, the server sends that
+  `server/app/PageHeaders.h`, which the web app's CI reads. With analytics on, the server sends that
   string with Rybbit's origin added ([§12.3](#123-either-way)).
 - **Upgrades:** `pull && up -d` runs `page` again, which copies the files that changed.
   Drogon's file cache lasts 5 s. To clear the old files, `docker compose down && docker volume rm
@@ -1540,7 +1540,8 @@ request. The commits after it change only this plan.
   repository at that commit, which covers the AGPL's section 13 for the server and the engine. It
   links `romanian_whist_web` too, at the commit the page was built from.
 - **Privacy:** no accounts and no cookies, only a chosen display name and a random token in the
-  browser's storage. An About page says so.
+  browser's storage. An About page says so. With analytics on, visits also go to the Rybbit of
+  whoever runs the server, and the web app's About says that too.
 
 ---
 
