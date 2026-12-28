@@ -879,9 +879,8 @@ Start goes straight to the table.
 ### 7.2 Online tables
 
 - **Creating** takes the solo settings, without the seed and without watching, plus two more:
-  - **the replacement computer player.** The default is Reckoner Beta: it has the best result in
-    the engine's tournament tables (87.5 points a game against the Cyborg's 72.7, over 15 games)
-    and costs less than Gamma or Delta;
+  - **the replacement computer player.** The default is Reckoner Beta, the strongest of the levels
+    that cost little: Gamma and Delta play better, but take several times its processor time;
   - **the turn timer:** 60 s by default, or off.
 - **The creator is the host**, and gets a link, `https://<host>/t/K7QM4P`, and its code.
 - **The lobby** shows the seats round the table. Each seat is open, a human (with presence), or a
